@@ -36,6 +36,7 @@ public partial class AddInputDialog : Window
     public WindowInfo? SelectedWindow { get; private set; }
     public bool Loop => LoopCheck.IsChecked == true;
     public int SlideIntervalSeconds { get; private set; }
+    public string MobileName { get; private set; } = "";
 
     private void Tab_Click(object sender, RoutedEventArgs e)
     {
@@ -50,6 +51,7 @@ public partial class AddInputDialog : Window
     {
         SelectedKind = kind;
         CameraPanel.Visibility = kind == InputKind.Camera ? Visibility.Visible : Visibility.Collapsed;
+        MobilePanel.Visibility = kind == InputKind.Mobile ? Visibility.Visible : Visibility.Collapsed;
         VideoPanel.Visibility = kind == InputKind.VideoFile ? Visibility.Visible : Visibility.Collapsed;
         ScreenPanel.Visibility = kind == InputKind.Screen ? Visibility.Visible : Visibility.Collapsed;
         ImagePanel.Visibility = kind == InputKind.Image ? Visibility.Visible : Visibility.Collapsed;
@@ -60,7 +62,8 @@ public partial class AddInputDialog : Window
 
         var tabs = new (Button Button, InputKind Kind)[]
         {
-            (CameraTab, InputKind.Camera), (VideoTab, InputKind.VideoFile),
+            (CameraTab, InputKind.Camera), (MobileTab, InputKind.Mobile),
+            (VideoTab, InputKind.VideoFile),
             (ScreenTab, InputKind.Screen), (ImageTab, InputKind.Image),
             (BrowserTab, InputKind.Browser), (SlidesTab, InputKind.Slides),
             (WindowTab, InputKind.Window), (NetworkTab, InputKind.Network),
@@ -167,6 +170,9 @@ public partial class AddInputDialog : Window
                     return;
                 }
                 CameraIndex = _cameraIndices[CameraList.SelectedIndex];
+                break;
+            case InputKind.Mobile:
+                MobileName = MobileNameBox.Text.Trim();
                 break;
             case InputKind.VideoFile:
                 if (string.IsNullOrWhiteSpace(VideoPathBox.Text))
