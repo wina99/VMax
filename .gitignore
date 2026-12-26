@@ -1,0 +1,22 @@
+# .NET build output
+bin/
+obj/
+publish/
+dist/
+ffmpeg-extract/
+ffmpeg.zip
+
+# IDE / user files
+.vs/
+*.user
+*.suo
+
+# Bundled encoder (downloaded by CI, not committed)
+ffmpeg.exe
+
+# App icon binary (restored from Base64 by tools/Restore-Icon.ps1)
+src/VMax/Assets/vmax.ico
+
+# Local settings / logs
+config.json
+*.log
