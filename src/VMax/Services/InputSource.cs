@@ -43,6 +43,7 @@ public enum InputKind
     Slides,
     Window,
     Network,
+    Mobile,
 }
 
 /// <summary>
@@ -76,6 +77,7 @@ public abstract class InputSource : IDisposable
         InputKind.Slides => "SLIDES",
         InputKind.Window => "WINDOW",
         InputKind.Network => "NETWORK",
+        InputKind.Mobile => "MOBILE",
         _ => "INPUT",
     };
 
