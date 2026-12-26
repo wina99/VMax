@@ -238,7 +238,7 @@
 
     <!-- ===== Text input ===== -->
     <Style x:Key="StudioTextBox" TargetType="TextBox">
-        <Setter Property="Background" Value="#0E1119" />
+        <Setter Property="Background" Value="{StaticResource PanelAltBrush}" />
         <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
         <Setter Property="BorderBrush" Value="{StaticResource StudioBorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
@@ -268,7 +268,7 @@
     </Style>
 
     <Style x:Key="StudioPasswordBox" TargetType="PasswordBox">
-        <Setter Property="Background" Value="#0E1119" />
+        <Setter Property="Background" Value="{StaticResource PanelAltBrush}" />
         <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
         <Setter Property="BorderBrush" Value="{StaticResource StudioBorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
@@ -287,7 +287,7 @@
     </Style>
 
     <Style x:Key="StudioListBox" TargetType="ListBox">
-        <Setter Property="Background" Value="#0E1119" />
+        <Setter Property="Background" Value="{StaticResource PanelAltBrush}" />
         <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
         <Setter Property="BorderBrush" Value="{StaticResource StudioBorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
@@ -320,7 +320,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Thumb">
-                    <Ellipse Fill="#E8ECF4" Stroke="#0B0D12" StrokeThickness="1" />
+                    <Ellipse Fill="{StaticResource TextBrush}" Stroke="#0B0D12" StrokeThickness="1" />
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -332,7 +332,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="Slider">
                     <Grid>
-                        <Border x:Name="TrackBorder" Background="#232938" CornerRadius="2"
+                        <Border x:Name="TrackBorder" Background="{StaticResource StudioBorderBrush}" CornerRadius="2"
                                 Height="4" VerticalAlignment="Center" />
                         <Track x:Name="PART_Track">
                             <Track.DecreaseRepeatButton>
