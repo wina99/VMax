@@ -85,6 +85,8 @@ public enum OutputKind
 {
     Record,
     Stream,
+    Stream2,
+    Udp,
 }
 
 /// <summary>
@@ -107,10 +109,13 @@ public sealed class FfmpegOutput
     private volatile bool _accepting;
     private volatile bool _stopping;
 
-    private FfmpegOutput(OutputKind kind)
+    private FfmpegOutput(OutputKind kind, string logName)
     {
         Kind = kind;
+        _logName = logName;
     }
+
+    private readonly string _logName;
 
     public OutputKind Kind { get; }
     public bool IsRunning { get; private set; }
@@ -123,7 +128,7 @@ public sealed class FfmpegOutput
 
     public static FfmpegOutput StartRecord(string filePath)
     {
-        var output = new FfmpegOutput(OutputKind.Record)
+        var output = new FfmpegOutput(OutputKind.Record, "record")
         {
             Description = Path.GetFileName(filePath),
         };
@@ -139,10 +144,13 @@ public sealed class FfmpegOutput
         return output;
     }
 
-    public static FfmpegOutput StartStream(string rtmpUrl, string streamKey, int bitrateKbps)
+    public static FfmpegOutput StartStream(string rtmpUrl, string streamKey, int bitrateKbps,
+        bool secondDestination = false)
     {
         var destination = BuildRtmpDestination(rtmpUrl, streamKey);
-        var output = new FfmpegOutput(OutputKind.Stream)
+        var output = new FfmpegOutput(
+            secondDestination ? OutputKind.Stream2 : OutputKind.Stream,
+            secondDestination ? "stream2" : "stream")
         {
             Description = MaskDestination(destination),
         };
@@ -158,6 +166,33 @@ public sealed class FfmpegOutput
             "-c:a", "aac", "-b:a", "160k", "-ar", "48000",
             "-f", "flv",
             destination,
+        });
+        return output;
+    }
+
+    /// <summary>
+    /// Local UDP clean feed (MPEG-TS) for capture by other software on the
+    /// LAN/localhost, e.g. udp://127.0.0.1:1234 (open it in VLC/OBS as a
+    /// media source). This is not a registered virtual camera.
+    /// </summary>
+    public static FfmpegOutput StartUdp(string udpUrl, int bitrateKbps = 6000)
+    {
+        var output = new FfmpegOutput(OutputKind.Udp, "udp")
+        {
+            Description = MaskDestination(udpUrl.Trim()),
+        };
+        output.Start(new[]
+        {
+            "-map", "0:v", "-map", "1:a",
+            "-c:v", "libx264", "-preset", "veryfast",
+            "-b:v", $"{bitrateKbps}k",
+            "-maxrate", $"{bitrateKbps}k",
+            "-bufsize", $"{bitrateKbps * 2}k",
+            "-pix_fmt", "yuv420p", "-r", "30",
+            "-g", "60", "-keyint_min", "60", "-sc_threshold", "0",
+            "-c:a", "aac", "-b:a", "160k", "-ar", "48000",
+            "-f", "mpegts",
+            udpUrl.Trim(),
         });
         return output;
     }
@@ -252,7 +287,7 @@ public sealed class FfmpegOutput
         _audioWriter.Start();
     }
 
-    /// <summary>Enqueue one I420 frame (1280x720). Drops the frame if ffmpeg falls behind.</summary>
+    /// <summary>Enqueue one I420 frame at program format. Drops the frame if ffmpeg falls behind.</summary>
     public void EnqueueVideo(byte[] i420Frame)
     {
         if (!_accepting)
@@ -317,7 +352,7 @@ public sealed class FfmpegOutput
         {
             Directory.CreateDirectory(AppSettings.ConfigDirectory);
             var logPath = Path.Combine(AppSettings.ConfigDirectory,
-                Kind == OutputKind.Record ? "ffmpeg-record.log" : "ffmpeg-stream.log");
+                $"ffmpeg-{_logName}.log");
             lock (_stderrLock)
                 File.AppendAllText(logPath, $"[{DateTime.Now:HH:mm:ss}] {e.Data}\n");
         }
