@@ -172,7 +172,7 @@ public partial class MainWindow : Window
         OverlayToggle.IsChecked = _settings.OverlayEnabled;
         OverlayToggle.Content = _settings.OverlayEnabled ? "Overlay On" : "Overlay Off";
 
-        // Audio engine + mixer (5 strips incl. BGM).
+        // Audio engine + mixer (6 strips incl. BGM and MOBILE).
         _audio.Master.Gain = (float)_settings.MasterGain;
         _audio.Master.Muted = _settings.MasterMuted;
         _audio.Mic.Gain = (float)_settings.MicGain;
@@ -183,6 +183,8 @@ public partial class MainWindow : Window
         _audio.Video.Muted = _settings.VideoMuted;
         _audio.Bgm.Gain = (float)_settings.BgmGain;
         _audio.Bgm.Muted = _settings.BgmMuted;
+        _audio.Mobile.Gain = (float)_settings.MobileGain;
+        _audio.Mobile.Muted = _settings.MobileMuted;
         _audio.BgmLoop = _settings.BgmLoop;
         ApplyDspSettings(_audio.MicDsp, _settings.MicEqGains, _settings.MicEqEnabled,
             _settings.MicCompEnabled, _settings.MicCompThresholdDb, _settings.MicCompRatio,
@@ -198,6 +200,7 @@ public partial class MainWindow : Window
         BuildMixerStrip(_audio.System, isMaster: false);
         BuildMixerStrip(_audio.Video, isMaster: false);
         BuildMixerStrip(_audio.Bgm, isMaster: false);
+        BuildMixerStrip(_audio.Mobile, isMaster: false);
         _audio.Start(_settings.MicDeviceId, _settings.MonitorDeviceId);
         if (_settings.MonitorEnabled)
             _audio.SetMonitorEnabled(true);
@@ -361,6 +364,9 @@ public partial class MainWindow : Window
                 return string.IsNullOrWhiteSpace(item.Url)
                     ? null
                     : new NetworkInput(item.Url, item.Name);
+            case InputKind.Mobile:
+                // PIN is restored so the same phone can reconnect as-is.
+                return new MobileInput(item.Name, item.Pin);
             default:
                 return null;
         }
@@ -401,6 +407,8 @@ public partial class MainWindow : Window
             video.Looped += OnVideoLooped;
             video.Ended += OnVideoEnded;
         }
+        if (input is MobileInput mobile)
+            mobile.AudioChannel = _audio.Mobile;
         if (input is BrowserInput browser)
         {
             BrowserHost.Children.Add(browser.Control);
@@ -555,6 +563,13 @@ public partial class MainWindow : Window
         {
             infoText.Text = network.Status;
         }
+        else if (input is MobileInput mobile)
+        {
+            // Two lines: connection state, then PIN + PC address for pairing.
+            infoText.TextWrapping = TextWrapping.Wrap;
+            infoText.Text = mobile.StatusText;
+            infoText.ToolTip = mobile.StatusText;
+        }
 
         var root = new Border
         {
@@ -687,6 +702,18 @@ public partial class MainWindow : Window
                 string url = dialog.Url;
                 await CreateAndAddInputAsync(
                     () => new NetworkInput(url), "network stream");
+                break;
+            case InputKind.Mobile:
+                string mobileName = dialog.MobileName;
+                if (mobileName.Length == 0)
+                {
+                    int existing = _inputs.Count(i => i is MobileInput);
+                    mobileName = existing == 0
+                        ? "Mobile Camera"
+                        : $"Mobile Camera {existing + 1}";
+                }
+                await CreateAndAddInputAsync(
+                    () => new MobileInput(mobileName), "mobile camera");
                 break;
         }
     }
@@ -865,6 +892,29 @@ public partial class MainWindow : Window
         _tally?.Broadcast(
             _pgm != null ? _inputs.IndexOf(_pgm) : -1,
             _pvw != null ? _inputs.IndexOf(_pvw) : -1);
+        SyncMobileInputs();
+    }
+
+    /// <summary>
+    /// Push tally state to every connected phone (sent only on change) and
+    /// gate phone-microphone audio to the MOBILE channel: live only while
+    /// that input is on Program — during a transition the incoming input
+    /// counts, matching SyncVideoAudio. Called from UpdateTallyAndNames
+    /// and SyncVideoAudio (every switching path), plus periodically from
+    /// the render loop as a safety net.
+    /// </summary>
+    private void SyncMobileInputs()
+    {
+        var audioTarget = _transitioning ? _pvw : _pgm;
+        foreach (var input in _inputs)
+        {
+            if (input is not MobileInput mobile)
+                continue;
+            mobile.SetTallyState(
+                ReferenceEquals(mobile, _pgm) ? 2 :
+                ReferenceEquals(mobile, _pvw) ? 1 : 0);
+            mobile.AudioEnabled = ReferenceEquals(mobile, audioTarget);
+        }
     }
 
     // ================= Video / network audio =================
@@ -890,6 +940,9 @@ public partial class MainWindow : Window
         {
             _audio.VideoFeeder.Stop();
         }
+        // Transition start changes the effective Program for phone audio
+        // before _pgm/_pvw swap; keep mobile tally/audio in step.
+        SyncMobileInputs();
     }
 
     private void OnVideoLooped(VideoFileInput video)
@@ -1528,9 +1581,15 @@ public partial class MainWindow : Window
                     SlidesInput slides => $"Slide {slides.CurrentSlide}/{slides.SlideCount}",
                     NetworkInput network => network.Status,
                     BrowserInput browser => browser.Status,
+                    MobileInput mobile => mobile.StatusText,
                     _ => card.InfoText.Text,
                 };
+                if (input is MobileInput mobileInput)
+                    card.InfoText.ToolTip = mobileInput.StatusText;
             }
+            // Safety net: tally/audio routing stays correct even if some
+            // switching path missed SyncMobileInputs (sends only on change).
+            SyncMobileInputs();
         }
 
         UpdateTimersAndTelemetry();
@@ -2110,6 +2169,8 @@ public partial class MainWindow : Window
         _settings.VideoMuted = _audio.Video.Muted;
         _settings.BgmGain = _audio.Bgm.Gain;
         _settings.BgmMuted = _audio.Bgm.Muted;
+        _settings.MobileGain = _audio.Mobile.Gain;
+        _settings.MobileMuted = _audio.Mobile.Muted;
         _settings.BgmLoop = _audio.BgmLoop;
         if (_audio.BgmPath.Length > 0)
             _settings.BgmFilePath = _audio.BgmPath;
