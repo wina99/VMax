@@ -1,7 +1,7 @@
 <Window x:Class="VMax.Views.AddInputDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Add Input" Width="560" Height="460"
+        Title="Add Input" Width="620" Height="560"
         WindowStartupLocation="CenterOwner" ResizeMode="NoResize"
         ShowInTaskbar="False">
     <Grid Margin="20">
@@ -16,15 +16,23 @@
         <TextBlock Grid.Row="0" Text="ADD INPUT" FontSize="16" FontWeight="Bold"
                    Foreground="{StaticResource TextBrush}" Margin="0,0,0,14" />
 
-        <UniformGrid Grid.Row="1" Columns="4" Margin="0,0,0,14">
+        <UniformGrid Grid.Row="1" Columns="4" Rows="2" Margin="0,0,0,14">
             <Button x:Name="CameraTab" Content="Camera" Style="{StaticResource StudioButton}"
-                    Margin="0,0,6,0" Click="Tab_Click" Tag="Camera" />
+                    Margin="0,0,6,6" Click="Tab_Click" Tag="Camera" />
             <Button x:Name="VideoTab" Content="Video File" Style="{StaticResource StudioButton}"
-                    Margin="0,0,6,0" Click="Tab_Click" Tag="VideoFile" />
+                    Margin="0,0,6,6" Click="Tab_Click" Tag="VideoFile" />
             <Button x:Name="ScreenTab" Content="Screen" Style="{StaticResource StudioButton}"
-                    Margin="0,0,6,0" Click="Tab_Click" Tag="Screen" />
+                    Margin="0,0,6,6" Click="Tab_Click" Tag="Screen" />
             <Button x:Name="ImageTab" Content="Image / Logo" Style="{StaticResource StudioButton}"
-                    Click="Tab_Click" Tag="Image" />
+                    Margin="0,0,0,6" Click="Tab_Click" Tag="Image" />
+            <Button x:Name="BrowserTab" Content="Browser" Style="{StaticResource StudioButton}"
+                    Margin="0,0,6,0" Click="Tab_Click" Tag="Browser" />
+            <Button x:Name="SlidesTab" Content="Slides" Style="{StaticResource StudioButton}"
+                    Margin="0,0,6,0" Click="Tab_Click" Tag="Slides" />
+            <Button x:Name="WindowTab" Content="Window" Style="{StaticResource StudioButton}"
+                    Margin="0,0,6,0" Click="Tab_Click" Tag="Window" />
+            <Button x:Name="NetworkTab" Content="Network" Style="{StaticResource StudioButton}"
+                    Click="Tab_Click" Tag="Network" />
         </UniformGrid>
 
         <!-- Camera -->
@@ -37,7 +45,7 @@
                         Click="RefreshCameras_Click" />
                 <TextBlock x:Name="CameraStatusText" VerticalAlignment="Center" Margin="12,0,0,0"
                            Foreground="{StaticResource MutedTextBrush}" FontSize="11"
-                           TextWrapping="Wrap" MaxWidth="340" />
+                           TextWrapping="Wrap" MaxWidth="400" />
             </StackPanel>
             <TextBlock Foreground="{StaticResource MutedTextBrush}" FontSize="11" TextWrapping="Wrap"
                        Margin="0,10,0,0"
@@ -89,6 +97,71 @@
             <TextBlock Foreground="{StaticResource MutedTextBrush}" FontSize="11" TextWrapping="Wrap"
                        Margin="0,10,0,0"
                        Text="Shown full-frame, letterboxed to 16:9. You can also drag and drop image files onto the input deck." />
+        </StackPanel>
+
+        <!-- Browser -->
+        <StackPanel x:Name="BrowserPanel" Grid.Row="2" Visibility="Collapsed">
+            <TextBlock Text="Web page URL" Style="{StaticResource MicroLabel}" Margin="0,0,0,6" />
+            <TextBox x:Name="BrowserUrlBox" Style="{StaticResource StudioTextBox}"
+                     Text="https://example.com" />
+            <TextBlock Foreground="{StaticResource MutedTextBrush}" FontSize="11" TextWrapping="Wrap"
+                       Margin="0,10,0,0"
+                       Text="Renders the page with WebView2 (dashboards, scoreboards, web graphics). Reload and change-URL controls appear on the input card. Page video will look steppy — use Video/Network input for motion." />
+        </StackPanel>
+
+        <!-- Slides -->
+        <StackPanel x:Name="SlidesPanel" Grid.Row="2" Visibility="Collapsed">
+            <TextBlock Text="Slides: image folder or .pptx file" Style="{StaticResource MicroLabel}"
+                       Margin="0,0,0,6" />
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBox x:Name="SlidesPathBox" Style="{StaticResource StudioTextBox}" IsReadOnly="True" />
+                <Button Grid.Column="1" Content="Folder…" Style="{StaticResource StudioButton}"
+                        Margin="8,0,0,0" Click="BrowseSlidesFolder_Click" />
+                <Button Grid.Column="2" Content="PPTX…" Style="{StaticResource StudioButton}"
+                        Margin="8,0,0,0" Click="BrowsePptx_Click" />
+            </Grid>
+            <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                <TextBlock Text="Auto-advance every" VerticalAlignment="Center"
+                           Foreground="{StaticResource TextBrush}" FontSize="12" />
+                <TextBox x:Name="SlideIntervalBox" Style="{StaticResource StudioTextBox}"
+                         Width="64" Margin="10,0" Text="0" />
+                <TextBlock Text="seconds (0 = manual Prev/Next on the card)" VerticalAlignment="Center"
+                           Foreground="{StaticResource MutedTextBrush}" FontSize="11" />
+            </StackPanel>
+            <TextBlock Foreground="{StaticResource MutedTextBrush}" FontSize="11" TextWrapping="Wrap"
+                       Margin="0,10,0,0"
+                       Text="Folder: PNG/JPG images in filename order (export slides as images from PowerPoint for exact layouts). PPTX: embedded slide images are extracted in filename order." />
+        </StackPanel>
+
+        <!-- Window -->
+        <StackPanel x:Name="WindowPanel" Grid.Row="2" Visibility="Collapsed">
+            <TextBlock Text="Window to capture" Style="{StaticResource MicroLabel}" Margin="0,0,0,6" />
+            <ListBox x:Name="WindowList" Style="{StaticResource StudioListBox}" Height="170" />
+            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                <Button Content="Refresh" Style="{StaticResource StudioButton}"
+                        Click="RefreshWindows_Click" />
+                <TextBlock x:Name="WindowStatusText" VerticalAlignment="Center" Margin="12,0,0,0"
+                           Foreground="{StaticResource MutedTextBrush}" FontSize="11" />
+            </StackPanel>
+            <TextBlock Foreground="{StaticResource MutedTextBrush}" FontSize="11" TextWrapping="Wrap"
+                       Margin="0,10,0,0"
+                       Text="Captures one app window even when partly covered. Minimized windows keep their last frame. Some protected/DRM windows may appear black." />
+        </StackPanel>
+
+        <!-- Network -->
+        <StackPanel x:Name="NetworkPanel" Grid.Row="2" Visibility="Collapsed">
+            <TextBlock Text="Network stream URL (RTSP / RTMP / SRT / UDP)" Style="{StaticResource MicroLabel}"
+                       Margin="0,0,0,6" />
+            <TextBox x:Name="NetworkUrlBox" Style="{StaticResource StudioTextBox}"
+                     Text="rtsp://192.168.1.50:554/stream" />
+            <TextBlock Foreground="{StaticResource MutedTextBrush}" FontSize="11" TextWrapping="Wrap"
+                       Margin="0,10,0,0"
+                       Text="IP cameras and bridged sources, decoded by the bundled FFmpeg with auto-reconnect. Examples: rtsp://cam/live · rtmp://server/app/key · srt://host:9000 · udp://@:1234. Its audio plays on the VIDEO channel while on Program. (Native NDI is not built in — bridge NDI to RTSP/SRT with your existing tools.)" />
         </StackPanel>
 
         <TextBlock x:Name="ErrorText" Grid.Row="3" Foreground="{StaticResource ProgramBrush}"
