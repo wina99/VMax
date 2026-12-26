@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AssemblyName>VMax</AssemblyName>
+    <RootNamespace>VMax</RootNamespace>
+    <Version>0.1.0</Version>
+    <FileVersion>0.1.0.0</FileVersion>
+    <Product>VMax</Product>
+    <Company>VMax</Company>
+    <Description>VMax live production and broadcast switcher</Description>
+    <!-- Icon binary is restored from tools/Restore-Icon.ps1 (CI does this automatically) -->
+    <ApplicationIcon Condition="Exists('Assets\vmax.ico')">Assets\vmax.ico</ApplicationIcon>
+    <PublishReadyToRun>false</PublishReadyToRun>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Camera / capture-card / video-file decoding -->
+    <PackageReference Include="OpenCvSharp4" Version="4.9.0.20240103" />
+    <PackageReference Include="OpenCvSharp4.runtime.win" Version="4.9.0.20240103" />
+    <!-- WASAPI microphone + system loopback audio -->
+    <PackageReference Include="NAudio" Version="2.2.1" />
+    <!-- GDI+ screen capture -->
+    <PackageReference Include="System.Drawing.Common" Version="8.0.0" />
+  </ItemGroup>
+
+</Project>
