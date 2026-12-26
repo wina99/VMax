@@ -10,16 +10,27 @@ using GdiSize = System.Drawing.Size;
 
 namespace VMax.Services;
 
-/// <summary>Fixed program format for VMax v0.1: 1280x720 at 30 fps.</summary>
+/// <summary>
+/// Program format: 1280x720 (default) or 1920x1080, 30 fps, chosen in
+/// Settings and applied at startup (before any input/buffer is allocated).
+/// </summary>
 public static class VideoFormat
 {
-    public const int Width = 1280;
-    public const int Height = 720;
+    public static int Width { get; private set; } = 1280;
+    public static int Height { get; private set; } = 720;
     public const int Fps = 30;
-    public const int FrameBytes = Width * Height * 4; // BGRA
+    public static int FrameBytes => Width * Height * 4; // BGRA
     public const int ThumbWidth = 320;
     public const int ThumbHeight = 180;
     public const int ThumbBytes = ThumbWidth * ThumbHeight * 4;
+    /// <summary>Graphics layout scale relative to the 720p design size.</summary>
+    public static double Scale => Height / 720.0;
+
+    public static void SetOutputHeight(int height)
+    {
+        if (height >= 1080) { Width = 1920; Height = 1080; }
+        else { Width = 1280; Height = 720; }
+    }
 }
 
 public enum InputKind
@@ -28,6 +39,10 @@ public enum InputKind
     VideoFile,
     Screen,
     Image,
+    Browser,
+    Slides,
+    Window,
+    Network,
 }
 
 /// <summary>
@@ -57,11 +72,71 @@ public abstract class InputSource : IDisposable
         InputKind.VideoFile => "VIDEO",
         InputKind.Screen => "SCREEN",
         InputKind.Image => "IMAGE",
+        InputKind.Browser => "BROWSER",
+        InputKind.Slides => "SLIDES",
+        InputKind.Window => "WINDOW",
+        InputKind.Network => "NETWORK",
         _ => "INPUT",
     };
 
     public bool HasFrame { get; private set; }
     protected volatile bool Stopped;
+
+    // ---- Per-input effects (v0.2): chroma key + virtual set + LUT/look ----
+    public bool ChromaEnabled { get; set; }
+    public byte KeyColorB { get; set; } = 0x40;
+    public byte KeyColorG { get; set; } = 0xB1;
+    public byte KeyColorR { get; set; } = 0x00;
+    public double ChromaTolerance { get; set; } = 0.25;
+    public double ChromaSoftness { get; set; } = 0.15;
+    public int VirtualSetIndex { get; set; } = -1;
+    public string CustomBackgroundPath { get; set; } = "";
+    public string LutPath { get; set; } = "";
+    public string LookName { get; set; } = "None";
+    public double LutIntensity { get; set; } = 1.0;
+
+    public string KeyColorHex =>
+        $"#{KeyColorR:X2}{KeyColorG:X2}{KeyColorB:X2}";
+
+    public void SetKeyColorHex(string hex)
+    {
+        var h = (hex ?? "").Trim().TrimStart('#');
+        if (h.Length == 6 &&
+            byte.TryParse(h[..2], System.Globalization.NumberStyles.HexNumber, null, out var r) &&
+            byte.TryParse(h[2..4], System.Globalization.NumberStyles.HexNumber, null, out var g) &&
+            byte.TryParse(h[4..6], System.Globalization.NumberStyles.HexNumber, null, out var b))
+        {
+            KeyColorR = r; KeyColorG = g; KeyColorB = b;
+        }
+    }
+
+    /// <summary>Copy effect settings into a SavedInput being built by a subclass.</summary>
+    protected SavedInput WithEffects(SavedInput saved)
+    {
+        saved.ChromaEnabled = ChromaEnabled;
+        saved.KeyColorHex = KeyColorHex;
+        saved.ChromaTolerance = ChromaTolerance;
+        saved.ChromaSoftness = ChromaSoftness;
+        saved.VirtualSetIndex = VirtualSetIndex;
+        saved.CustomBackgroundPath = CustomBackgroundPath;
+        saved.LutPath = LutPath;
+        saved.LookName = LookName;
+        saved.LutIntensity = LutIntensity;
+        return saved;
+    }
+
+    public void ApplySavedEffects(SavedInput saved)
+    {
+        ChromaEnabled = saved.ChromaEnabled;
+        SetKeyColorHex(saved.KeyColorHex);
+        ChromaTolerance = Math.Clamp(saved.ChromaTolerance, 0, 1);
+        ChromaSoftness = Math.Clamp(saved.ChromaSoftness, 0, 1);
+        VirtualSetIndex = saved.VirtualSetIndex;
+        CustomBackgroundPath = saved.CustomBackgroundPath ?? "";
+        LutPath = saved.LutPath ?? "";
+        LookName = string.IsNullOrEmpty(saved.LookName) ? "None" : saved.LookName;
+        LutIntensity = Math.Clamp(saved.LutIntensity, 0, 1);
+    }
 
     /// <summary>Copy the latest full frame (BGRA 1280x720) into dest.</summary>
     public void CopyFrameTo(byte[] dest)
@@ -85,8 +160,8 @@ public abstract class InputSource : IDisposable
                 Array.Clear(dest, 0, VideoFormat.ThumbBytes);
                 return;
             }
-            const int stepX = VideoFormat.Width / VideoFormat.ThumbWidth;   // 4
-            const int stepY = VideoFormat.Height / VideoFormat.ThumbHeight; // 4
+            int stepX = VideoFormat.Width / VideoFormat.ThumbWidth;
+            int stepY = VideoFormat.Height / VideoFormat.ThumbHeight;
             for (int y = 0; y < VideoFormat.ThumbHeight; y++)
             {
                 int srcRow = y * stepY * VideoFormat.Width * 4;
@@ -292,12 +367,12 @@ public sealed class CameraInput : InputSource
         }
     }
 
-    public override SavedInput ToSavedInput() => new()
+    public override SavedInput ToSavedInput() => WithEffects(new()
     {
         Kind = nameof(InputKind.Camera),
         Name = Name,
         CameraIndex = CameraIndex,
-    };
+    });
 
     public override void Dispose()
     {
@@ -436,13 +511,13 @@ public sealed class VideoFileInput : InputSource
         }
     }
 
-    public override SavedInput ToSavedInput() => new()
+    public override SavedInput ToSavedInput() => WithEffects(new()
     {
         Kind = nameof(InputKind.VideoFile),
         Name = Name,
         Path = FilePath,
         Loop = Loop,
-    };
+    });
 
     public override void Dispose()
     {
@@ -601,12 +676,12 @@ public sealed class ScreenInput : InputSource
         }
     }
 
-    public override SavedInput ToSavedInput() => new()
+    public override SavedInput ToSavedInput() => WithEffects(new()
     {
         Kind = nameof(InputKind.Screen),
         Name = Name,
         MonitorIndex = MonitorIndex,
-    };
+    });
 
     public override void Dispose()
     {
@@ -630,12 +705,12 @@ public sealed class ImageInput : InputSource
         PublishMat(mat, new byte[VideoFormat.FrameBytes]);
     }
 
-    public override SavedInput ToSavedInput() => new()
+    public override SavedInput ToSavedInput() => WithEffects(new()
     {
         Kind = nameof(InputKind.Image),
         Name = Name,
         Path = FilePath,
-    };
+    });
 
     public override void Dispose()
     {
