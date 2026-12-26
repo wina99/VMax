@@ -1,87 +1,122 @@
 <Window x:Class="VMax.Views.SettingsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="VMax Settings" Width="520" Height="560"
+        Title="VMax Settings" Width="560" Height="760"
         WindowStartupLocation="CenterOwner" ResizeMode="NoResize"
         ShowInTaskbar="False">
     <Grid Margin="20">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
         <TextBlock Grid.Row="0" Text="SETTINGS" FontSize="16" FontWeight="Bold"
-                   Foreground="{StaticResource TextBrush}" Margin="0,0,0,16" />
+                   Foreground="{StaticResource TextBrush}" Margin="0,0,0,14" />
 
-        <!-- Streaming -->
-        <StackPanel Grid.Row="1" Margin="0,0,0,14">
-            <TextBlock Text="STREAMING (RTMP)" Style="{StaticResource MicroLabel}" Margin="0,0,0,8" />
-            <TextBlock Text="Server URL" Style="{StaticResource MicroLabel}" Margin="0,0,0,4" />
-            <TextBox x:Name="RtmpUrlBox" Style="{StaticResource StudioTextBox}" Margin="0,0,0,10" />
-            <TextBlock Text="Stream key" Style="{StaticResource MicroLabel}" Margin="0,0,0,4" />
-            <Grid Margin="0,0,0,10">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <PasswordBox x:Name="RtmpKeyBox" Style="{StaticResource StudioPasswordBox}" />
-                <TextBox x:Name="RtmpKeyVisibleBox" Style="{StaticResource StudioTextBox}"
-                         Visibility="Collapsed" />
-                <CheckBox x:Name="ShowKeyCheck" Grid.Column="1" Content="Show"
-                          Style="{StaticResource StudioCheckBox}" Margin="10,0,0,0"
-                          Checked="ShowKeyCheck_Changed" Unchecked="ShowKeyCheck_Changed" />
-            </Grid>
-            <TextBlock Text="Video bitrate" Style="{StaticResource MicroLabel}" Margin="0,0,0,4" />
-            <ComboBox x:Name="BitrateCombo" Style="{StaticResource StudioComboBox}" Width="220"
-                      HorizontalAlignment="Left" />
-            <TextBlock Text="Presets: YouTube rtmp://a.rtmp.youtube.com/live2 · Twitch rtmp://live.twitch.tv/app · Facebook rtmps://live-api-s.facebook.com:443/rtmp"
-                       Foreground="{StaticResource MutedTextBrush}" FontSize="11"
-                       TextWrapping="Wrap" Margin="0,8,0,0" />
-        </StackPanel>
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="0,0,10,0">
+                <!-- Stream 1 -->
+                <TextBlock Text="STREAM 1 (RTMP)" Style="{StaticResource MicroLabel}" Margin="0,0,0,8" />
+                <TextBlock Text="Platform preset" Style="{StaticResource MicroLabel}" Margin="0,0,0,4" />
+                <ComboBox x:Name="PlatformCombo" Style="{StaticResource StudioComboBox}" Width="260"
+                          HorizontalAlignment="Left" Margin="0,0,0,10"
+                          SelectionChanged="PlatformCombo_SelectionChanged" />
+                <TextBlock Text="Server URL" Style="{StaticResource MicroLabel}" Margin="0,0,0,4" />
+                <TextBox x:Name="RtmpUrlBox" Style="{StaticResource StudioTextBox}" Margin="0,0,0,10" />
+                <TextBlock Text="Stream key" Style="{StaticResource MicroLabel}" Margin="0,0,0,4" />
+                <Grid Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <PasswordBox x:Name="RtmpKeyBox" Style="{StaticResource StudioPasswordBox}" />
+                    <TextBox x:Name="RtmpKeyVisibleBox" Style="{StaticResource StudioTextBox}"
+                             Visibility="Collapsed" />
+                    <CheckBox x:Name="ShowKeyCheck" Grid.Column="1" Content="Show"
+                              Style="{StaticResource StudioCheckBox}" Margin="10,0,0,0"
+                              Checked="ShowKeyCheck_Changed" Unchecked="ShowKeyCheck_Changed" />
+                </Grid>
+                <TextBlock Text="Video bitrate" Style="{StaticResource MicroLabel}" Margin="0,0,0,4" />
+                <ComboBox x:Name="BitrateCombo" Style="{StaticResource StudioComboBox}" Width="220"
+                          HorizontalAlignment="Left" Margin="0,0,0,18" />
 
-        <!-- Recording -->
-        <StackPanel Grid.Row="2" Margin="0,0,0,14">
-            <TextBlock Text="RECORDING" Style="{StaticResource MicroLabel}" Margin="0,0,0,8" />
-            <TextBlock Text="Record folder (MP4 files are saved here)" Style="{StaticResource MicroLabel}"
-                       Margin="0,0,0,4" />
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <TextBox x:Name="RecordFolderBox" Style="{StaticResource StudioTextBox}" />
-                <Button Grid.Column="1" Content="Browse…" Style="{StaticResource StudioButton}"
-                        Margin="8,0,0,0" Click="BrowseFolder_Click" />
-            </Grid>
-        </StackPanel>
+                <!-- Stream 2 -->
+                <TextBlock Text="STREAM 2 — SECOND DESTINATION (MULTI-STREAM)"
+                           Style="{StaticResource MicroLabel}" Margin="0,0,0,8" />
+                <TextBlock Text="Platform preset" Style="{StaticResource MicroLabel}" Margin="0,0,0,4" />
+                <ComboBox x:Name="Platform2Combo" Style="{StaticResource StudioComboBox}" Width="260"
+                          HorizontalAlignment="Left" Margin="0,0,0,10"
+                          SelectionChanged="Platform2Combo_SelectionChanged" />
+                <TextBlock Text="Server URL" Style="{StaticResource MicroLabel}" Margin="0,0,0,4" />
+                <TextBox x:Name="Rtmp2UrlBox" Style="{StaticResource StudioTextBox}" Margin="0,0,0,10" />
+                <TextBlock Text="Stream key" Style="{StaticResource MicroLabel}" Margin="0,0,0,4" />
+                <Grid Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <PasswordBox x:Name="Rtmp2KeyBox" Style="{StaticResource StudioPasswordBox}" />
+                    <TextBox x:Name="Rtmp2KeyVisibleBox" Style="{StaticResource StudioTextBox}"
+                             Visibility="Collapsed" />
+                    <CheckBox x:Name="ShowKey2Check" Grid.Column="1" Content="Show"
+                              Style="{StaticResource StudioCheckBox}" Margin="10,0,0,0"
+                              Checked="ShowKey2Check_Changed" Unchecked="ShowKey2Check_Changed" />
+                </Grid>
+                <TextBlock Text="Video bitrate" Style="{StaticResource MicroLabel}" Margin="0,0,0,4" />
+                <ComboBox x:Name="Bitrate2Combo" Style="{StaticResource StudioComboBox}" Width="220"
+                          HorizontalAlignment="Left" Margin="0,0,0,18" />
 
-        <!-- FFmpeg -->
-        <StackPanel Grid.Row="3" Margin="0,0,0,14">
-            <TextBlock Text="ENCODER" Style="{StaticResource MicroLabel}" Margin="0,0,0,8" />
-            <StackPanel Orientation="Horizontal">
-                <Button Content="Check FFmpeg" Style="{StaticResource StudioButton}"
-                        Click="CheckFfmpeg_Click" />
-                <TextBlock x:Name="FfmpegStatusText" VerticalAlignment="Center" Margin="12,0,0,0"
-                           Foreground="{StaticResource MutedTextBrush}" FontSize="11"
-                           TextWrapping="Wrap" MaxWidth="320" />
+                <!-- Recording -->
+                <TextBlock Text="RECORDING" Style="{StaticResource MicroLabel}" Margin="0,0,0,8" />
+                <TextBlock Text="Record folder (MP4 files are saved here)" Style="{StaticResource MicroLabel}"
+                           Margin="0,0,0,4" />
+                <Grid Margin="0,0,0,18">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="RecordFolderBox" Style="{StaticResource StudioTextBox}" />
+                    <Button Grid.Column="1" Content="Browse…" Style="{StaticResource StudioButton}"
+                            Margin="8,0,0,0" Click="BrowseFolder_Click" />
+                </Grid>
+
+                <!-- Output / appearance -->
+                <TextBlock Text="OUTPUT &amp; APPEARANCE" Style="{StaticResource MicroLabel}" Margin="0,0,0,8" />
+                <TextBlock Text="Program resolution (applies after restarting VMax)"
+                           Style="{StaticResource MicroLabel}" Margin="0,0,0,4" />
+                <ComboBox x:Name="ResolutionCombo" Style="{StaticResource StudioComboBox}" Width="260"
+                          HorizontalAlignment="Left" Margin="0,0,0,10" />
+                <TextBlock Text="Studio theme" Style="{StaticResource MicroLabel}" Margin="0,0,0,4" />
+                <ComboBox x:Name="ThemeCombo" Style="{StaticResource StudioComboBox}" Width="260"
+                          HorizontalAlignment="Left" Margin="0,0,0,18" />
+
+                <!-- Encoder / updates -->
+                <TextBlock Text="ENCODER &amp; UPDATES" Style="{StaticResource MicroLabel}" Margin="0,0,0,8" />
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                    <Button Content="Check FFmpeg" Style="{StaticResource StudioButton}"
+                            Click="CheckFfmpeg_Click" />
+                    <TextBlock x:Name="FfmpegStatusText" VerticalAlignment="Center" Margin="12,0,0,0"
+                               Foreground="{StaticResource MutedTextBrush}" FontSize="11"
+                               TextWrapping="Wrap" MaxWidth="320" />
+                </StackPanel>
+                <CheckBox x:Name="CheckUpdatesCheck" Content="Check for updates on startup"
+                          Style="{StaticResource StudioCheckBox}" Margin="0,0,0,10" />
+                <Button Content="Check for Updates Now" Style="{StaticResource StudioButton}"
+                        HorizontalAlignment="Left" Click="CheckUpdates_Click" />
+
+                <TextBlock Foreground="{StaticResource MutedTextBrush}" FontSize="11"
+                           TextWrapping="Wrap" Margin="0,16,0,0"
+                           Text="Settings are saved automatically to %APPDATA%\VMax\config.json. Stream keys are stored in that file in plain text — keep it private and never share it. TikTok note: RTMP streaming to TikTok requires a stream key from TikTok LIVE Center / a third-party tool; paste its server URL + key with the Custom preset if the preset URL differs for your account." />
             </StackPanel>
-        </StackPanel>
+        </ScrollViewer>
 
-        <TextBlock Grid.Row="4" Foreground="{StaticResource MutedTextBrush}" FontSize="11"
-                   TextWrapping="Wrap"
-                   Text="Settings are saved automatically to %APPDATA%\VMax\config.json. The stream key is stored in that file in plain text — keep it private and never share it." />
-
-        <TextBlock x:Name="ErrorText" Grid.Row="6" Foreground="{StaticResource ProgramBrush}"
+        <TextBlock x:Name="ErrorText" Grid.Row="2" Foreground="{StaticResource ProgramBrush}"
                    FontSize="12" TextWrapping="Wrap" Margin="0,10,0,0" />
 
-        <StackPanel Grid.Row="8" Orientation="Horizontal" HorizontalAlignment="Right">
+        <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
             <Button Content="Cancel" Style="{StaticResource StudioButton}" Width="100"
                     Margin="0,0,8,0" Click="Cancel_Click" IsCancel="True" />
             <Button Content="Save" Style="{StaticResource StudioButton}" Width="100"
