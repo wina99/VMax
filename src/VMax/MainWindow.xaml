@@ -27,7 +27,7 @@
                              VerticalAlignment="Center" Margin="0,0,8,0" />
                     <TextBlock Text="VMax" FontSize="19" FontWeight="Bold"
                                Foreground="{StaticResource TextBrush}" VerticalAlignment="Center" />
-                    <TextBlock Text="LIVE PRODUCTION · v0.2" Style="{StaticResource MicroLabel}"
+                    <TextBlock Text="LIVE PRODUCTION · v0.3" Style="{StaticResource MicroLabel}"
                                VerticalAlignment="Center" Margin="10,2,0,0" />
                 </StackPanel>
 
@@ -228,7 +228,8 @@
         <Grid Grid.Row="2" Margin="12,6,12,12">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="512" />
+                <!-- 6 mixer strips (MASTER/MIC/SYSTEM/VIDEO/BGM/MOBILE) -->
+                <ColumnDefinition Width="606" />
             </Grid.ColumnDefinitions>
 
             <!-- Multi-input deck -->
