@@ -7,7 +7,7 @@ namespace VMax.Services;
 /// <summary>One input persisted in config.json so the deck is restored on launch.</summary>
 public sealed class SavedInput
 {
-    public string Kind { get; set; } = "";        // Camera|VideoFile|Screen|Image|Browser|Slides|Window|Network
+    public string Kind { get; set; } = "";        // Camera|VideoFile|Screen|Image|Browser|Slides|Window|Network|Mobile
     public string Name { get; set; } = "";
     public string Path { get; set; } = "";        // video / image / slides folder / pptx path
     public string Url { get; set; } = "";         // browser / network stream URL
@@ -16,6 +16,7 @@ public sealed class SavedInput
     public int MonitorIndex { get; set; }
     public bool Loop { get; set; } = true;
     public int SlideIntervalSeconds { get; set; }
+    public string Pin { get; set; } = "";         // mobile camera: 6-digit pairing PIN
 
     // Per-input effects (chroma key / virtual set / LUT), v0.2.
     public bool ChromaEnabled { get; set; }
@@ -85,11 +86,13 @@ public sealed class AppSettings
     public double SystemGain { get; set; } = 0.75;
     public double VideoGain { get; set; } = 1.0;
     public double BgmGain { get; set; } = 0.8;
+    public double MobileGain { get; set; } = 1.0;
     public bool MasterMuted { get; set; }
     public bool MicMuted { get; set; }
     public bool SystemMuted { get; set; }
     public bool VideoMuted { get; set; }
     public bool BgmMuted { get; set; }
+    public bool MobileMuted { get; set; }
 
     // Audio DSP (15-band EQ gains in dB + compressor), Mic and Master chains
     public double[] MicEqGains { get; set; } = new double[15];
@@ -207,6 +210,7 @@ public sealed class AppSettings
         SystemGain = Math.Clamp(SystemGain, 0, 1.5);
         VideoGain = Math.Clamp(VideoGain, 0, 1.5);
         BgmGain = Math.Clamp(BgmGain, 0, 1.5);
+        MobileGain = Math.Clamp(MobileGain, 0, 1.5);
         MicEqGains = FixEq(MicEqGains);
         MasterEqGains = FixEq(MasterEqGains);
         Inputs ??= new List<SavedInput>();
