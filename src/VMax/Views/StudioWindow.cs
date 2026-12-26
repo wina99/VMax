@@ -1000,7 +1000,7 @@ public sealed class StudioWindow : Window
     private UIElement BuildAboutTab()
     {
         var panel = new StackPanel();
-        panel.Children.Add(Section("VMAX 0.2 — LIVE PRODUCTION SWITCHER"));
+        panel.Children.Add(Section("VMAX 0.3 — LIVE PRODUCTION SWITCHER"));
         panel.Children.Add(Note(
             $"Version {UpdateChecker.CurrentVersion.ToString(3)} · Windows 10/11 64-bit · " +
             $"{VideoFormat.Width}×{VideoFormat.Height}30 program format.\n\n" +
