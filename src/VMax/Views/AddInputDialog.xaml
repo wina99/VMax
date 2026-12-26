@@ -1,7 +1,7 @@
 <Window x:Class="VMax.Views.AddInputDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Add Input" Width="620" Height="560"
+        Title="Add Input" Width="620" Height="600"
         WindowStartupLocation="CenterOwner" ResizeMode="NoResize"
         ShowInTaskbar="False">
     <Grid Margin="20">
@@ -16,17 +16,19 @@
         <TextBlock Grid.Row="0" Text="ADD INPUT" FontSize="16" FontWeight="Bold"
                    Foreground="{StaticResource TextBrush}" Margin="0,0,0,14" />
 
-        <UniformGrid Grid.Row="1" Columns="4" Rows="2" Margin="0,0,0,14">
+        <UniformGrid Grid.Row="1" Columns="3" Rows="3" Margin="0,0,0,14">
             <Button x:Name="CameraTab" Content="Camera" Style="{StaticResource StudioButton}"
                     Margin="0,0,6,6" Click="Tab_Click" Tag="Camera" />
+            <Button x:Name="MobileTab" Content="Mobile Camera" Style="{StaticResource StudioButton}"
+                    Margin="0,0,6,6" Click="Tab_Click" Tag="Mobile" />
             <Button x:Name="VideoTab" Content="Video File" Style="{StaticResource StudioButton}"
-                    Margin="0,0,6,6" Click="Tab_Click" Tag="VideoFile" />
+                    Margin="0,0,0,6" Click="Tab_Click" Tag="VideoFile" />
             <Button x:Name="ScreenTab" Content="Screen" Style="{StaticResource StudioButton}"
                     Margin="0,0,6,6" Click="Tab_Click" Tag="Screen" />
             <Button x:Name="ImageTab" Content="Image / Logo" Style="{StaticResource StudioButton}"
-                    Margin="0,0,0,6" Click="Tab_Click" Tag="Image" />
+                    Margin="0,0,6,6" Click="Tab_Click" Tag="Image" />
             <Button x:Name="BrowserTab" Content="Browser" Style="{StaticResource StudioButton}"
-                    Margin="0,0,6,0" Click="Tab_Click" Tag="Browser" />
+                    Margin="0,0,0,6" Click="Tab_Click" Tag="Browser" />
             <Button x:Name="SlidesTab" Content="Slides" Style="{StaticResource StudioButton}"
                     Margin="0,0,6,0" Click="Tab_Click" Tag="Slides" />
             <Button x:Name="WindowTab" Content="Window" Style="{StaticResource StudioButton}"
@@ -50,6 +52,22 @@
             <TextBlock Foreground="{StaticResource MutedTextBrush}" FontSize="11" TextWrapping="Wrap"
                        Margin="0,10,0,0"
                        Text="USB webcams and HDMI capture cards appear here. A device already in use by another app (or already added to VMax) may not be detected." />
+        </StackPanel>
+
+        <!-- Mobile camera -->
+        <StackPanel x:Name="MobilePanel" Grid.Row="2" Visibility="Collapsed">
+            <TextBlock Text="Input name (optional)" Style="{StaticResource MicroLabel}"
+                       Margin="0,0,0,6" />
+            <TextBox x:Name="MobileNameBox" Style="{StaticResource StudioTextBox}" />
+            <TextBlock Foreground="{StaticResource TextBrush}" FontSize="12" TextWrapping="Wrap"
+                       Margin="0,14,0,0"
+                       Text="Use your phone as a wireless camera with the VMax Mobile app:" />
+            <TextBlock Foreground="{StaticResource MutedTextBrush}" FontSize="11" TextWrapping="Wrap"
+                       Margin="0,8,0,0" LineHeight="17"
+                       Text="1. Click Add Input — the new card shows a 6-digit PIN and this PC's address.&#x0a;2. Connect the phone to the same Wi-Fi network as this PC.&#x0a;3. Open VMax Mobile on the phone, pick this PC (or enter its address), and type the PIN.&#x0a;4. The phone appears here as a normal input. Its microphone plays on the MOBILE mixer channel while the input is on Program, and the phone shows a tally light (green = Preview, red = Program)." />
+            <TextBlock Foreground="{StaticResource MutedTextBrush}" FontSize="11" TextWrapping="Wrap"
+                       Margin="0,10,0,0"
+                       Text="Each Mobile input has its own PIN, so you can add several phones. If Windows Firewall asks, allow VMax on private networks — otherwise the phone cannot reach this PC. The PIN is saved, so the same phone reconnects after a restart." />
         </StackPanel>
 
         <!-- Video file -->
