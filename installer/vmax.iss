@@ -1,11 +1,11 @@
-; VMax v0.1 installer (Inno Setup 6)
+; VMax v0.2 installer (Inno Setup 6)
 ; Compiled in CI by .github/workflows/build-windows.yml after
 ; `dotnet publish` + FFmpeg bundling. Paths are relative to this script:
 ;   ..\publish\VMax\   published app (including ffmpeg.exe)
 ;   ..\dist\           installer output
 
 #define MyAppName "VMax"
-#define MyAppVersion "0.1.0"
+#define MyAppVersion "0.2.0"
 #define MyAppPublisher "VMax"
 #define MyAppExeName "VMax.exe"
 
