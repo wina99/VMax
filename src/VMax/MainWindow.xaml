@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:views="clr-namespace:VMax.Views"
-        Title="VMax — Live Production Switcher"
+        Title="VMax 0.2 — Live Production Switcher"
         Width="1460" Height="920" MinWidth="1180" MinHeight="760"
         WindowStartupLocation="CenterScreen"
         AllowDrop="True"
@@ -27,7 +27,7 @@
                              VerticalAlignment="Center" Margin="0,0,8,0" />
                     <TextBlock Text="VMax" FontSize="19" FontWeight="Bold"
                                Foreground="{StaticResource TextBrush}" VerticalAlignment="Center" />
-                    <TextBlock Text="LIVE PRODUCTION" Style="{StaticResource MicroLabel}"
+                    <TextBlock Text="LIVE PRODUCTION · v0.2" Style="{StaticResource MicroLabel}"
                                VerticalAlignment="Center" Margin="10,2,0,0" />
                 </StackPanel>
 
@@ -58,6 +58,19 @@
                             <TextBlock x:Name="StreamButtonText" Text="Go Live" VerticalAlignment="Center" />
                         </StackPanel>
                     </Button>
+                    <Button x:Name="Stream2Button" Style="{StaticResource PillButton}"
+                            Margin="0,0,8,0" Click="Stream2Button_Click"
+                            ToolTip="Stream to a second destination at the same time (multi-stream)">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse x:Name="Stream2Dot" Width="9" Height="9"
+                                     Fill="{StaticResource ProgramBrush}"
+                                     VerticalAlignment="Center" Margin="0,0,7,0" />
+                            <TextBlock x:Name="Stream2ButtonText" Text="Live 2" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Content="Studio" Style="{StaticResource PillButton}"
+                            Margin="0,0,8,0" Click="StudioButton_Click"
+                            ToolTip="Graphics, virtual set, LUT, audio DSP, outputs, remote control" />
                     <Button Content="Settings" Style="{StaticResource PillButton}"
                             Click="SettingsButton_Click" />
                 </StackPanel>
@@ -93,7 +106,7 @@
                         <Border HorizontalAlignment="Right" Background="{StaticResource PanelAltBrush}"
                                 BorderBrush="{StaticResource StudioBorderBrush}" BorderThickness="1"
                                 CornerRadius="4" Padding="6,2">
-                            <TextBlock Text="1280×720 · 30" Style="{StaticResource MonoText}" FontSize="10" />
+                            <TextBlock x:Name="FormatBadgeText" Text="1280×720 · 30" Style="{StaticResource MonoText}" FontSize="10" />
                         </Border>
                     </Grid>
                     <Border Grid.Row="1" Background="{StaticResource MonitorBrush}"
@@ -117,6 +130,18 @@
                         Click="CutButton_Click" ToolTip="Instant cut (Space)" />
                 <Button x:Name="FadeButton" Content="FADE" Style="{StaticResource FadeButton}"
                         Margin="0,8,0,0" Click="FadeButton_Click" ToolTip="Cross-fade (Enter)" />
+                <Grid Margin="0,8,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Button x:Name="SlideButton" Content="SLIDE" Style="{StaticResource StudioButton}"
+                            Margin="0,0,4,0" Padding="8,9" Click="SlideButton_Click"
+                            ToolTip="Slide transition (F2)" />
+                    <Button x:Name="StingerButton" Grid.Column="1" Content="STINGER"
+                            Style="{StaticResource StudioButton}" Margin="4,0,0,0" Padding="8,9"
+                            Click="StingerButton_Click" ToolTip="Animated VMax stinger wipe (F3)" />
+                </Grid>
                 <Grid Margin="0,14,0,4">
                     <TextBlock Text="FADE DURATION" Style="{StaticResource MicroLabel}" />
                     <TextBlock x:Name="DurationValueText" Text="500 ms" Style="{StaticResource MonoText}"
@@ -145,7 +170,7 @@
 
                 <TextBlock Foreground="{StaticResource MutedTextBrush}" FontSize="10"
                            TextWrapping="Wrap" TextAlignment="Center" Margin="0,18,0,0"
-                           Text="Space = Cut · Enter = Fade&#10;1–6 = Preview input · F1 = Overlay" />
+                           Text="Space = Cut · Enter = Fade&#10;F2 = Slide · F3 = Stinger&#10;1–6 = Preview · F1 = Overlay" />
             </StackPanel>
 
             <!-- Program monitor -->
@@ -203,7 +228,7 @@
         <Grid Grid.Row="2" Margin="12,6,12,12">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="452" />
+                <ColumnDefinition Width="512" />
             </Grid.ColumnDefinitions>
 
             <!-- Multi-input deck -->
@@ -261,5 +286,9 @@
                            HorizontalAlignment="Right" VerticalAlignment="Center" />
             </Grid>
         </Border>
+
+        <!-- Hidden off-screen host for Browser (WebView2) inputs -->
+        <Canvas Grid.Row="0" x:Name="BrowserHost" Width="0" Height="0"
+                HorizontalAlignment="Left" VerticalAlignment="Top" />
     </Grid>
 </Window>
