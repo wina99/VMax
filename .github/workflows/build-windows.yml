@@ -93,12 +93,12 @@ jobs:
             dist/VMax-Portable-x64.zip
           if-no-files-found: error
 
-      - name: Create GitHub Release (v0.1.0 on main, or the pushed version tag)
+      - name: Create GitHub Release (v0.2.0 on main, or the pushed version tag)
         if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v0.1.0' }}
-          name: VMax ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v0.1.0' }}
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v0.2.0' }}
+          name: VMax ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v0.2.0' }}
           files: |
             dist/VMax-Setup-x64.exe
             dist/VMax-Portable-x64.zip
