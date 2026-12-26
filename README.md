@@ -1,143 +1,159 @@
 # VMax — Live Production & Broadcast Switcher
 
-**VMax v0.1 (MVP)** is a lightweight Windows 10/11 (64-bit) live production
-switcher in the spirit of vMix / ATEM: Preview & Program monitors, CUT/FADE
-transitions, a lower-third overlay, a pro audio mixer, MP4 recording and RTMP
-streaming — in a dark "Obsidian Studio" UI. Program output is **1280×720 at
+**VMax v0.2** is a lightweight, free Windows 10/11 (64-bit) live production
+switcher: Preview & Program monitors, Cut/Fade/Slide/Stinger transitions,
+eight input types, chroma key with virtual sets, 3D LUT color grading,
+broadcast graphics, a pro audio mixer with DSP, dual RTMP multi-streaming,
+MP4 recording, LAN phone remote control and tally — in a dark studio UI
+with selectable themes. Program format is **1280×720 or 1920×1080 at
 30 fps** with stereo 48 kHz audio.
+
+VMax is **free**: no trial period, no serial key, no PRO lock.
 
 You do **not** need to compile anything. GitHub Actions builds the Windows
 installer and a portable zip automatically (FFmpeg is bundled for you).
 
 ## Get the Windows app
 
-### Option A — GitHub Release (recommended)
-Push a version tag (see below) and download **`VMax-Setup-x64.exe`** or
-**`VMax-Portable-x64.zip`** from the repository's **Releases** page.
-
-### Option B — Actions artifact
-Every push to `main` (and every manual run) uploads a **`VMax-Windows`**
-artifact containing both files: open the **Actions** tab → latest
-*Build VMax for Windows* run → **Artifacts**.
-
-### Push this repo and cut a release
-
-```bash
-git init
-git add .
-git commit -m "VMax v0.1 MVP"
-git branch -M main
-git remote add origin https://github.com/<your-username>/<your-repo>.git
-git push -u origin main
-
-# Optional: publish a downloadable Release
-git tag v0.1.0
-git push origin v0.1.0
-```
-
-The workflow (`.github/workflows/build-windows.yml`) then, on
-`windows-latest`: restores/builds the .NET 8 WPF app, publishes a
-self-contained win-x64 build, downloads a win64 FFmpeg build and places
-`ffmpeg.exe` next to `VMax.exe`, compiles `installer/vmax.iss` with Inno
-Setup into `VMax-Setup-x64.exe`, zips `VMax-Portable-x64.zip`, uploads both
-as artifacts, and attaches them to a GitHub Release for `v*` tags.
+Download **`VMax-Setup-x64.exe`** or **`VMax-Portable-x64.zip`** from the
+[Releases page](https://github.com/wina99/VMax/releases). Every push to
+`main` also uploads both files as a **`VMax-Windows`** artifact under the
+**Actions** tab.
 
 The installer is per-user (no admin rights needed) and creates Start Menu
 shortcuts plus an optional desktop shortcut. The portable zip can simply be
 extracted and run — keep `ffmpeg.exe` in the same folder as `VMax.exe`.
 
 > Windows SmartScreen may warn about an unsigned installer ("Windows
-> protected your PC"). Choose **More info → Run anyway**. Code signing is
-> out of scope for v0.1.
+> protected your PC"). Choose **More info → Run anyway**.
 
-## Using VMax
+VMax checks GitHub Releases for updates on startup (toggleable) and can
+download + launch the new installer for you (**Studio → About & Themes →
+Check for Updates Now**, or Settings).
 
-**Inputs** — click **+ Add Input** to add:
-- **Camera** — webcams and USB HDMI capture cards (auto-detected).
-- **Video File** — MP4/MKV/MOV/AVI/WebM with Play/Pause and Loop on its
-  card. It auto-restarts when cut to Program, and its audio plays on the
-  VIDEO mixer channel while it is on Program.
-- **Screen** — any monitor (mouse cursor is not captured).
-- **Image / Logo** — PNG/JPG/BMP, letterboxed to 16:9.
+## Features
 
-You can also **drag & drop** video/image files onto the input deck.
-On first launch VMax adds your primary screen so Program shows a picture
-immediately. Inputs, mixer levels, overlay text and settings are restored
-on the next launch.
+### Inputs (up to 12, drag & drop supported)
+- **Camera / capture card** — webcams and USB HDMI capture devices.
+- **Video file** — MP4/MKV/MOV/AVI/WebM, play/pause, loop, auto-restart
+  when cut to Program; audio on the VIDEO mixer channel.
+- **Screen capture** — any monitor.
+- **Image / logo** — PNG/JPG/BMP, letterboxed.
+- **Browser** — any web page via WebView2 (dashboards, scoreboards, web
+  graphics), with Reload / change-URL on the card. Needs the Microsoft Edge
+  WebView2 runtime (preinstalled on Windows 11 and most Windows 10).
+- **Slides** — a folder of slide images or a `.pptx` file (embedded slide
+  images are extracted), Prev/Next on the card, optional auto-advance.
+  For exact slide layouts, export slides as images from PowerPoint.
+- **Window capture** — one app window, even when partly covered.
+- **Network stream** — RTSP / RTMP / SRT / UDP / HTTP decoded by the
+  bundled FFmpeg with auto-reconnect (IP cameras, bridged sources). Audio
+  plays on the VIDEO channel while on Program.
 
-**Switching** — select a source into **Preview** (green), then **CUT**
-(instant) or **FADE** (200–1500 ms cross-fade) to **Program** (red).
-Each input card also has PVW/PGM buttons and tally borders; **Swap PVW/PGM**
-exchanges the monitors without restarting video.
+### Switching
+- **Cut** (Space), **Fade** (Enter), **Slide** (F2), **Stinger** (F3,
+  animated VMax wipe), duration 200–1500 ms, Swap PVW/PGM, direct PGM
+  buttons, number keys **1–6** send an input to Preview.
 
-**Overlay 1** — toggle the lower-third on Program and edit its Title and
-Subtitle live; changes appear instantly.
+### Graphics (Studio → Graphics)
+- **Lower-third** with 4 style presets (Classic, Minimal, Gradient Blue,
+  Amber), editable title/subtitle, and **saved presets** for quick recall.
+- **Running-text ticker** — scrolling text, editable speed.
+- **Title card** — full-screen title/subtitle with fade in/out.
+- **Clock/date overlay** — top-right of Program.
+- All graphics are composited into Program: they appear in recordings,
+  streams, the virtual output and the UDP feed.
 
-**Audio mixer** — MASTER, MIC (default microphone), SYSTEM (computer audio
-loopback) and VIDEO channels, each with a fader, LED VU meter, dB readout
-and MUTE. There is deliberately no local monitor playback, so the mic can
-never feed back; watch the meters instead.
+### Virtual set, chroma key & color (per input, FX button / Studio → Virtual Set & LUT)
+- **Chroma key** — green/blue/custom key color, tolerance + edge softness,
+  despill, composited over **12 built-in virtual-set backgrounds**
+  (generated studio scenes) or your own background image.
+- **3D LUT** — load `.cube` LUT files (trilinear, multi-threaded) with an
+  intensity slider, per input.
+- **Built-in looks** — Warm, Cool, Cinematic, B&W, Vivid.
 
-**Record** — press **Record** to save Program to an H.264/AAC MP4 in your
-record folder (default `Videos\VMax`, changeable in Settings), with a
-running timer. **Go Live** streams to your RTMP server (YouTube, Twitch,
-Facebook or custom) at 2500–6000 kbps. Recording and streaming can run at
-the same time, and Windows sleep is prevented while either is active.
+### Audio (mixer + Studio → Audio DSP)
+- 5 strips: **MASTER, MIC, SYSTEM** (loopback), **VIDEO, BGM**, with
+  segmented LED VU meters, dB readouts and mute.
+- **15-band EQ** (25 Hz–16 kHz) with presets and a **compressor**
+  (threshold/ratio/attack/release/makeup + gain-reduction meter) on both
+  the MIC channel and the MASTER bus — real processing in the mix path.
+- **Auto-ducking** — SYSTEM + BGM dip under the microphone.
+- **BGM player** — audio file (MP3/WAV/M4A/OGG/FLAC), play/pause/stop/loop.
+- **Device selection** — microphone and output (loopback + monitor)
+  devices, switchable live; optional **monitor playback** (headphones
+  recommended to avoid loopback echo).
 
-**Settings** — RTMP server URL, stream key (with Show toggle), bitrate,
-record folder, and an FFmpeg check. Settings auto-save to
-`%APPDATA%\VMax\config.json`. ⚠️ The stream key is stored in that file in
-plain text — keep it private and never share/commit it. Encoder logs are
-written to `%APPDATA%\VMax\ffmpeg-record.log` / `ffmpeg-stream.log`.
+### Outputs
+- **Record** — H.264/AAC MP4 to your chosen folder.
+- **Multi-stream** — **two simultaneous RTMP destinations** (Go Live +
+  Live 2), each with platform preset (YouTube / Facebook / Twitch /
+  TikTok / Custom), URL, key and bitrate (2500–6000 kbps).
+- **Virtual Output window** — borderless fullscreen clean Program feed on
+  a chosen monitor for Zoom/Teams/OBS window capture (Esc closes).
+- **UDP clean feed** — MPEG-TS to e.g. `udp://127.0.0.1:1234` for
+  VLC/OBS network sources.
+- **Resolution** — 720p (default) or 1080p program format in Settings
+  (applies after restart). Windows sleep is prevented while output runs.
 
-### Keyboard shortcuts
+### Remote control & tally (Studio → Remote & Tally)
+- **LAN web remote** — open the shown URL on a phone/tablet on the same
+  network, enter the PIN, then preview inputs (red = Program,
+  green = Preview), fire transitions, toggle graphics, and start/stop
+  Record/Stream. No app install needed.
+- **TCP tally server** — sends `TALLY pgm=<i> pvw=<i>` lines (0-based) on
+  connect and on every change; `PING` gets the current line; `TALLY`
+  returns a vMix-style tally string (`TALLY OK 102…`, 1 = Program,
+  2 = Preview) and `SUBSCRIBE TALLY` pushes those updates — compatible
+  with tally-light apps that speak that dialect.
 
-| Key | Action |
-| --- | --- |
-| `Space` | CUT |
-| `Enter` | FADE |
-| `1`–`6` | Select input 1–6 into Preview |
-| `F1` | Toggle lower-third overlay |
+### Themes
+Four studio skins (Obsidian, Deep Ocean, Crimson Studio, Light Graphite),
+applied live and persisted.
 
-(Shortcuts are ignored while typing in a text field.)
+### Settings persistence
+Everything (inputs with their effects, graphics, DSP, devices, streams,
+remote/tally, theme, resolution) auto-saves to
+`%APPDATA%\VMax\config.json` and is restored on launch. Stream keys are
+stored in that file in plain text — keep it private.
 
-## Tech stack
+## Honest limitations
 
-- **.NET 8 WPF** (`net8.0-windows`, win-x64, self-contained publish)
-- **OpenCvSharp4** for camera/capture-card and video-file decoding
-- **NAudio** (WASAPI) for microphone + system loopback audio
-- **Bundled FFmpeg** for H.264/AAC encoding: raw I420 video via stdin and
-  mixed stereo audio via a named pipe → MP4 file and/or RTMP stream
-- **Inno Setup** installer + **GitHub Actions** CI
+- **No native NDI.** Use the Network input instead: bridge an NDI source
+  to RTSP/SRT with your existing tools, or use an IP camera directly.
+- **No ASIO drivers or VST3 plugin hosting** (native hosting is out of
+  scope for this managed build). WASAPI devices plus the built-in
+  EQ/compressor/ducking cover the broadcast chain.
+- **No registered DirectShow virtual camera** (that needs a native
+  driver). Use the Virtual Output window or the UDP clean feed to send
+  Program to Zoom/OBS/other software.
+- Browser input frames update ~8×/second (fine for web graphics; use
+  Video/Network input for motion). PPTX slides use embedded images, not
+  rendered layouts. Screen/window capture excludes the mouse cursor;
+  protected/DRM windows may appear black.
+- The installer is unsigned (SmartScreen note above).
 
-## Project layout
+## Build / release (GitHub Actions)
 
+Push to `main` (or a `v*.*.*` tag): `.github/workflows/build-windows.yml`
+runs on `windows-latest`, builds the .NET 8 WPF app, publishes a
+self-contained win-x64 build, downloads FFmpeg and bundles `ffmpeg.exe`,
+compiles `installer/vmax.iss` (Inno Setup) into `VMax-Setup-x64.exe`,
+zips `VMax-Portable-x64.zip`, uploads both as artifacts, and publishes
+them to a GitHub Release.
+
+Local development build (Windows, or Linux with Windows targeting):
+
+```bash
+dotnet build src/VMax/VMax.csproj -c Release -p:EnableWindowsTargeting=true
 ```
-src/VMax/
-  MainWindow.xaml(.cs)     Studio UI, switching, compositing, record/stream
-  Themes/Theme.xaml        Obsidian Studio theme and control styles
-  Views/                   Settings window, Add Input dialog, VU meter
-  Services/
-    InputSource.cs         Camera / video / screen / image inputs
-    AudioEngine.cs         WASAPI capture, mixer, video-audio feeder
-    FfmpegOutput.cs        ffmpeg record/stream processes, sleep prevention
-    AppSettings.cs         %APPDATA%\VMax\config.json
-installer/vmax.iss         Inno Setup script
-.github/workflows/         Windows build + release pipeline
-```
 
-## Known limitations (v0.1)
-
-- Fixed 1280×720 @ 30 fps program format; no 1080p/4K yet.
-- One lower-third overlay; no chroma key, PiP, or multi-view.
-- Video-file audio sync is approximate (fast seek + real-time pacing) and
-  only the Program video's audio is heard.
-- Screen capture does not show the mouse cursor.
-- Camera names are generic ("Camera 1", "Camera 2", …).
-- Animated GIFs show their first frame.
-- The installer is not code-signed.
+Note: the app icon binary is stored as Base64 text
+(`tools/Restore-Icon.ps1` restores `src/VMax/Assets/vmax.ico`); CI runs
+that script automatically before building.
 
 ## License
 
-MIT — see [LICENSE](LICENSE). FFmpeg is bundled from the BtbN GPL build at
-CI time and remains under its own license.
+MIT — see [LICENSE](LICENSE). FFmpeg is bundled unmodified from the
+[BtbN FFmpeg-Builds](https://github.com/BtbN/FFmpeg-Builds) GPL build;
+its license applies to that binary.
