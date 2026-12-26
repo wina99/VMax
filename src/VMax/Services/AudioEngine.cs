@@ -139,6 +139,8 @@ public sealed class VideoAudioFeeder
 
     public bool IsRunning => !_stopped;
     public string? CurrentPath { get; private set; }
+    /// <summary>Raised on the feeder thread when the file/stream ends naturally (EOF).</summary>
+    public event Action? Ended;
 
     public bool Start(string path, double startSeconds)
     {
@@ -161,6 +163,11 @@ public sealed class VideoAudioFeeder
         {
             startInfo.ArgumentList.Add("-ss");
             startInfo.ArgumentList.Add(startSeconds.ToString("0.###", CultureInfo.InvariantCulture));
+        }
+        if (path.StartsWith("rtsp://", StringComparison.OrdinalIgnoreCase))
+        {
+            startInfo.ArgumentList.Add("-rtsp_transport");
+            startInfo.ArgumentList.Add("tcp");
         }
         startInfo.ArgumentList.Add("-i");
         startInfo.ArgumentList.Add(path);
@@ -218,7 +225,8 @@ public sealed class VideoAudioFeeder
             }
             process.Dispose();
         }
-        _thread?.Join(500);
+        if (_thread != null && Thread.CurrentThread != _thread)
+            _thread.Join(500);
         _thread = null;
     }
 
@@ -250,7 +258,11 @@ public sealed class VideoAudioFeeder
                 {
                     int n = stream.Read(buffer, read, chunkBytes - read);
                     if (n <= 0)
+                    {
+                        _stopped = true;
+                        Ended?.Invoke();
                         return; // EOF: end of file (loop/restart is driven by the UI)
+                    }
                     read += n;
                 }
                 if (_stopped)
@@ -280,11 +292,17 @@ public sealed class VideoAudioFeeder
     }
 }
 
+/// <summary>One WASAPI endpoint (microphone or output device).</summary>
+public sealed record AudioDeviceInfo(string Id, string Name)
+{
+    public override string ToString() => Name;
+}
+
 /// <summary>
 /// Audio engine: WASAPI microphone + WASAPI system loopback + video-file
 /// audio, mixed to stereo 48 kHz s16le in 10 ms chunks and fanned out to
-/// every active ffmpeg output (record and/or stream). There is deliberately
-/// no local monitor playback, so the mic can never feed back.
+/// every active ffmpeg output (record and/or stream). Optional local
+/// monitor playback is available (headphones recommended).
 /// </summary>
 public sealed class AudioEngine : IDisposable
 {
@@ -292,6 +310,11 @@ public sealed class AudioEngine : IDisposable
 
     private WasapiCapture? _micCapture;
     private WasapiLoopbackCapture? _loopbackCapture;
+    private WasapiOut? _monitorOut;
+    private BufferedWaveProvider? _monitorBuffer;
+    private string _micDeviceId = "";
+    private string _monitorDeviceId = "";
+    private float _duckFactor = 1f;
     private readonly ChannelFeeder _micFeeder;
     private readonly ChannelFeeder _systemFeeder;
     private Thread? _mixThread;
@@ -305,27 +328,118 @@ public sealed class AudioEngine : IDisposable
         Mic = new MixerChannel("MIC");
         System = new MixerChannel("SYSTEM");
         Video = new MixerChannel("VIDEO");
+        Bgm = new MixerChannel("BGM");
         _micFeeder = new ChannelFeeder(Mic);
         _systemFeeder = new ChannelFeeder(System);
         VideoFeeder = new VideoAudioFeeder(Video);
+        BgmFeeder = new VideoAudioFeeder(Bgm);
+        BgmFeeder.Ended += () =>
+        {
+            if (BgmLoop && BgmPath.Length > 0 && BgmPlaying)
+                BgmFeeder.Start(BgmPath, 0);
+            else
+                BgmPlaying = false;
+        };
     }
 
     public MixerChannel Master { get; }
     public MixerChannel Mic { get; }
     public MixerChannel System { get; }
     public MixerChannel Video { get; }
+    public MixerChannel Bgm { get; }
     public VideoAudioFeeder VideoFeeder { get; }
+    public VideoAudioFeeder BgmFeeder { get; }
+
+    /// <summary>15-band EQ + compressor inserted on the MIC channel.</summary>
+    public ChannelDsp MicDsp { get; } = new();
+    /// <summary>15-band EQ + compressor inserted on the master bus.</summary>
+    public ChannelDsp MasterDsp { get; } = new();
+
+    // Auto-ducking: SYSTEM + BGM dip under the microphone.
+    public bool DuckingEnabled { get; set; }
+    public double DuckAmountDb { get; set; } = 12;
+    public float DuckReductionDb { get; private set; }
+
+    // BGM player state
+    public string BgmPath { get; private set; } = "";
+    public bool BgmLoop { get; set; } = true;
+    public bool BgmPlaying { get; private set; }
+    public bool BgmPaused { get; private set; }
+
+    public bool MonitorEnabled { get; private set; }
 
     public bool MicAvailable { get; private set; }
     public bool SystemAvailable { get; private set; }
     public float MasterPeakL { get; private set; }
     public float MasterPeakR { get; private set; }
 
-    public void Start()
+    public static List<AudioDeviceInfo> GetCaptureDevices() => GetDevices(DataFlow.Capture);
+    public static List<AudioDeviceInfo> GetRenderDevices() => GetDevices(DataFlow.Render);
+
+    private static List<AudioDeviceInfo> GetDevices(DataFlow flow)
+    {
+        var result = new List<AudioDeviceInfo>();
+        try
+        {
+            using var enumerator = new MMDeviceEnumerator();
+            foreach (var device in enumerator.EnumerateAudioEndPoints(flow, DeviceState.Active))
+            {
+                result.Add(new AudioDeviceInfo(device.ID, device.FriendlyName));
+                device.Dispose();
+            }
+        }
+        catch
+        {
+            // No audio subsystem: empty list, UI shows "Default".
+        }
+        return result;
+    }
+
+    private static MMDevice? FindDevice(DataFlow flow, string deviceId)
+    {
+        if (string.IsNullOrEmpty(deviceId))
+            return null;
+        try
+        {
+            using var enumerator = new MMDeviceEnumerator();
+            return enumerator.GetDevice(deviceId);
+        }
+        catch
+        {
+            return null; // device unplugged: fall back to default
+        }
+    }
+
+    public void Start(string micDeviceId = "", string monitorDeviceId = "")
+    {
+        _micDeviceId = micDeviceId ?? "";
+        _monitorDeviceId = monitorDeviceId ?? "";
+        StartCaptures();
+        _running = true;
+        _mixThread = new Thread(MixLoop) { IsBackground = true, Name = "VMax-AudioMix" };
+        _mixThread.Start();
+    }
+
+    /// <summary>Switch microphone / output (loopback+monitor) devices live.</summary>
+    public void RestartDevices(string micDeviceId, string monitorDeviceId)
+    {
+        _micDeviceId = micDeviceId ?? "";
+        _monitorDeviceId = monitorDeviceId ?? "";
+        StopCaptures();
+        StartCaptures();
+        if (MonitorEnabled)
+        {
+            StopMonitor();
+            StartMonitor();
+        }
+    }
+
+    private void StartCaptures()
     {
         try
         {
-            _micCapture = new WasapiCapture();
+            var micDevice = FindDevice(DataFlow.Capture, _micDeviceId);
+            _micCapture = micDevice != null ? new WasapiCapture(micDevice) : new WasapiCapture();
             var format = _micCapture.WaveFormat;
             _micCapture.DataAvailable += (_, e) => OnCaptureData(e, format, _micFeeder);
             _micCapture.StartRecording();
@@ -340,7 +454,10 @@ public sealed class AudioEngine : IDisposable
 
         try
         {
-            _loopbackCapture = new WasapiLoopbackCapture();
+            var renderDevice = FindDevice(DataFlow.Render, _monitorDeviceId);
+            _loopbackCapture = renderDevice != null
+                ? new WasapiLoopbackCapture(renderDevice)
+                : new WasapiLoopbackCapture();
             var format = _loopbackCapture.WaveFormat;
             _loopbackCapture.DataAvailable += (_, e) => OnCaptureData(e, format, _systemFeeder);
             _loopbackCapture.StartRecording();
@@ -352,10 +469,95 @@ public sealed class AudioEngine : IDisposable
             _loopbackCapture?.Dispose();
             _loopbackCapture = null;
         }
+    }
 
-        _running = true;
-        _mixThread = new Thread(MixLoop) { IsBackground = true, Name = "VMax-AudioMix" };
-        _mixThread.Start();
+    private void StopCaptures()
+    {
+        try { _micCapture?.StopRecording(); } catch { }
+        try { _loopbackCapture?.StopRecording(); } catch { }
+        _micCapture?.Dispose();
+        _loopbackCapture?.Dispose();
+        _micCapture = null;
+        _loopbackCapture = null;
+        Mic.Clear();
+        System.Clear();
+    }
+
+    /// <summary>
+    /// Local monitor playback of the master mix. Use headphones: on speakers
+    /// the SYSTEM loopback will pick the monitor up again (feedback/echo).
+    /// </summary>
+    public bool SetMonitorEnabled(bool enabled)
+    {
+        if (enabled == MonitorEnabled)
+            return true;
+        if (!enabled)
+        {
+            StopMonitor();
+            MonitorEnabled = false;
+            return true;
+        }
+        if (StartMonitor())
+        {
+            MonitorEnabled = true;
+            return true;
+        }
+        return false;
+    }
+
+    private bool StartMonitor()
+    {
+        try
+        {
+            _monitorBuffer = new BufferedWaveProvider(new WaveFormat(48000, 16, 2))
+            {
+                BufferDuration = TimeSpan.FromSeconds(1),
+                DiscardOnBufferOverflow = true,
+            };
+            var device = FindDevice(DataFlow.Render, _monitorDeviceId);
+            _monitorOut = device != null
+                ? new WasapiOut(device, AudioClientShareMode.Shared, true, 100)
+                : new WasapiOut(AudioClientShareMode.Shared, 100);
+            _monitorOut.Init(_monitorBuffer);
+            _monitorOut.Play();
+            return true;
+        }
+        catch
+        {
+            StopMonitor();
+            return false;
+        }
+    }
+
+    private void StopMonitor()
+    {
+        try { _monitorOut?.Stop(); } catch { }
+        _monitorOut?.Dispose();
+        _monitorOut = null;
+        _monitorBuffer = null;
+    }
+
+    // ---- BGM player (audio file decoded by bundled ffmpeg) ----
+    public bool PlayBgm(string path)
+    {
+        BgmPath = path;
+        BgmPaused = false;
+        BgmPlaying = BgmFeeder.Start(path, 0);
+        return BgmPlaying;
+    }
+
+    public void SetBgmPaused(bool paused)
+    {
+        BgmPaused = paused;
+        BgmFeeder.SetPaused(paused);
+    }
+
+    public void StopBgm()
+    {
+        BgmPlaying = false;
+        BgmPaused = false;
+        BgmFeeder.Stop();
+        Bgm.Clear();
     }
 
     private static void OnCaptureData(WaveInEventArgs e, WaveFormat format, ChannelFeeder feeder)
@@ -424,7 +626,7 @@ public sealed class AudioEngine : IDisposable
 
     private void MixLoop()
     {
-        var channels = new[] { Mic, System, Video };
+        var micBuffer = new float[ChunkFrames * 2];
         var channelBuffer = new float[ChunkFrames * 2];
         var mix = new float[ChunkFrames * 2];
         var pcm = new byte[ChunkFrames * 4];
@@ -434,21 +636,36 @@ public sealed class AudioEngine : IDisposable
         while (_running)
         {
             Array.Clear(mix, 0, mix.Length);
-            foreach (var channel in channels)
-            {
-                channel.ReadStereo(channelBuffer, ChunkFrames);
-                float gain = channel.Muted ? 0f : channel.Gain;
-                float peak = 0f;
-                for (int i = 0; i < mix.Length; i++)
-                {
-                    float sample = channelBuffer[i] * gain;
-                    mix[i] += sample;
-                    float abs = Math.Abs(sample);
-                    if (abs > peak) peak = abs;
-                }
-                channel.Peak = Math.Max(peak, channel.Peak * 0.96f);
-            }
 
+            // MIC through its EQ/compressor chain.
+            Mic.ReadStereo(micBuffer, ChunkFrames);
+            MicDsp.ProcessStereo(micBuffer, ChunkFrames);
+            float micGain = Mic.Muted ? 0f : Mic.Gain;
+            float micPeak = 0f;
+            for (int i = 0; i < mix.Length; i++)
+            {
+                float sample = micBuffer[i] * micGain;
+                mix[i] += sample;
+                micPeak = Math.Max(micPeak, Math.Abs(sample));
+            }
+            Mic.Peak = Math.Max(micPeak, Mic.Peak * 0.96f);
+
+            // Auto-ducking envelope: fast attack, slow release.
+            float duckTarget = 1f;
+            if (DuckingEnabled && micPeak > 0.02f)
+                duckTarget = (float)Math.Pow(10, -DuckAmountDb / 20.0);
+            float coeff = duckTarget < _duckFactor ? 0.35f : 0.02f;
+            _duckFactor += (duckTarget - _duckFactor) * coeff;
+            DuckReductionDb = _duckFactor > 0.001f
+                ? (float)(20 * Math.Log10(_duckFactor)) : -60f;
+
+            // SYSTEM / VIDEO / BGM (system+bgm duck under mic).
+            AddChannel(System, channelBuffer, mix, _duckFactor);
+            AddChannel(Video, channelBuffer, mix, 1f);
+            AddChannel(Bgm, channelBuffer, mix, _duckFactor);
+
+            // Master EQ/compressor, then master gain + clamp.
+            MasterDsp.ProcessStereo(mix, ChunkFrames);
             float masterGain = Master.Muted ? 0f : Master.Gain;
             float peakL = 0f, peakR = 0f;
             for (int i = 0; i < ChunkFrames; i++)
@@ -474,6 +691,12 @@ public sealed class AudioEngine : IDisposable
             foreach (var output in outputs)
                 output.EnqueueAudio((byte[])pcm.Clone());
 
+            if (MonitorEnabled && _monitorBuffer != null)
+            {
+                try { _monitorBuffer.AddSamples(pcm, 0, pcm.Length); }
+                catch { /* monitor device gone */ }
+            }
+
             nextTickMs += 10;
             long wait = nextTickMs - clock.ElapsedMilliseconds;
             if (wait > 0)
@@ -483,14 +706,27 @@ public sealed class AudioEngine : IDisposable
         }
     }
 
+    private static void AddChannel(MixerChannel channel, float[] buffer, float[] mix, float extraGain)
+    {
+        channel.ReadStereo(buffer, ChunkFrames);
+        float gain = (channel.Muted ? 0f : channel.Gain) * extraGain;
+        float peak = 0f;
+        for (int i = 0; i < mix.Length; i++)
+        {
+            float sample = buffer[i] * gain;
+            mix[i] += sample;
+            peak = Math.Max(peak, Math.Abs(sample));
+        }
+        channel.Peak = Math.Max(peak, channel.Peak * 0.96f);
+    }
+
     public void Dispose()
     {
         _running = false;
         VideoFeeder.Stop();
+        BgmFeeder.Stop();
         _mixThread?.Join(1000);
-        try { _micCapture?.StopRecording(); } catch { }
-        try { _loopbackCapture?.StopRecording(); } catch { }
-        _micCapture?.Dispose();
-        _loopbackCapture?.Dispose();
+        StopMonitor();
+        StopCaptures();
     }
 }
