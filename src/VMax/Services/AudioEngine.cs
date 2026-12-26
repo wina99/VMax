@@ -329,6 +329,7 @@ public sealed class AudioEngine : IDisposable
         System = new MixerChannel("SYSTEM");
         Video = new MixerChannel("VIDEO");
         Bgm = new MixerChannel("BGM");
+        Mobile = new MixerChannel("MOBILE");
         _micFeeder = new ChannelFeeder(Mic);
         _systemFeeder = new ChannelFeeder(System);
         VideoFeeder = new VideoAudioFeeder(Video);
@@ -347,6 +348,8 @@ public sealed class AudioEngine : IDisposable
     public MixerChannel System { get; }
     public MixerChannel Video { get; }
     public MixerChannel Bgm { get; }
+    /// <summary>Phone microphone(s) from Mobile camera inputs (Program only).</summary>
+    public MixerChannel Mobile { get; }
     public VideoAudioFeeder VideoFeeder { get; }
     public VideoAudioFeeder BgmFeeder { get; }
 
@@ -659,10 +662,12 @@ public sealed class AudioEngine : IDisposable
             DuckReductionDb = _duckFactor > 0.001f
                 ? (float)(20 * Math.Log10(_duckFactor)) : -60f;
 
-            // SYSTEM / VIDEO / BGM (system+bgm duck under mic).
+            // SYSTEM / VIDEO / BGM / MOBILE (system+bgm duck under mic;
+            // mobile phone mic is a voice source, so it is not ducked).
             AddChannel(System, channelBuffer, mix, _duckFactor);
             AddChannel(Video, channelBuffer, mix, 1f);
             AddChannel(Bgm, channelBuffer, mix, _duckFactor);
+            AddChannel(Mobile, channelBuffer, mix, 1f);
 
             // Master EQ/compressor, then master gain + clamp.
             MasterDsp.ProcessStereo(mix, ChunkFrames);
